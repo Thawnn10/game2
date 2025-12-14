@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird Của Thawn</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        canvas {
+            /* Ensure canvas fills its container and maintain responsive aspect */
+            touch-action: none;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-10">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center max-w-5xl">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-amber-400 rounded-full flex items-center justify-center font-bold text-white">F</div>
+                <h1 class="text-xl font-bold text-slate-700 tracking-tight">TaQanThawnA1K64</h1>
+            </div>
+            <nav class="hidden sm:flex gap-4 text-sm font-medium text-slate-500">
+                <a href="#game-section" class="hover:text-blue-600 transition-colors">Trò chơi</a>
+                <a href="#analytics-section" class="hover:text-blue-600 transition-colors">Phân tích</a>
+                <a href="#insights-section" class="hover:text-blue-600 transition-colors">Cơ chế</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl space-y-12">
+
+        <!-- Introduction -->
+        <section class="text-center max-w-2xl mx-auto">
+            <h2 class="text-3xl font-bold text-slate-800 mb-3">TaQuangThanhA1K64</h2>
+            <p class="text-slate-600 leading-relaxed">
+                Lưu í game nhiều yếu tố bất ngờ 
+                - i luv u so much -
+            </p>
+        </section>
+
+        <!-- Game Interface Section -->
+        <section id="game-section" class="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center flex-wrap gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-700">Giao Diện Mô Phỏng</h3>
+                    <p class="text-sm text-slate-500">Sử dụng nút **Bay** hoặc phím **Space** để chơi.</p>
+                </div>
+                <div class="flex gap-4">
+                    <div class="text-right">
+                        <span class="block text-xs text-slate-400 uppercase font-bold tracking-wider">Điểm Hiện Tại</span>
+                        <span id="current-score" class="text-2xl font-bold text-blue-600">0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-xs text-slate-400 uppercase font-bold tracking-wider">Kỷ Lục</span>
+                        <span id="best-score" class="text-2xl font-bold text-amber-500">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-center gap-4 py-4 sm:py-8 bg-slate-800 rounded-b-2xl">
+                
+                <!-- Canvas Container (Responsive 4:6 aspect ratio) -->
+                <div id="canvasContainer" class="relative w-full max-w-sm mx-auto shadow-2xl rounded-lg overflow-hidden ring-4 ring-slate-700/50" style="aspect-ratio: 4 / 6; max-height: 80vh;">
+                    <canvas id="gameCanvas" class="block bg-sky-300"></canvas>
+                    
+                    <!-- Game Over/Start Overlay -->
+                    <div id="gameOverlay" class="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white backdrop-blur-sm transition-opacity duration-300">
+                        <div class="bg-white/10 p-6 rounded-2xl border border-white/20 text-center shadow-xl backdrop-blur-md">
+                            <h2 id="overlayTitle" class="text-3xl font-bold mb-2 drop-shadow-md">Sẵn Sàng?</h2>
+                            <p id="overlaySubtitle" class="text-sm opacity-90 mb-6">Nhấn hoặc Click để bắt đầu thu thập dữ liệu</p>
+                            <button id="actionBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-full font-semibold shadow-lg transition-all transform hover:scale-105 active:scale-95">
+                                Bắt Đầu
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quiz Modal (inside canvas container) -->
+                    <div id="quizModal" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center text-white backdrop-blur-sm p-4 hidden z-30">
+                        <div class="bg-slate-700 p-6 rounded-xl shadow-2xl w-full max-w-sm border border-amber-400/50">
+                            <h3 id="quizSubject" class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2"></h3>
+                            <p id="quizQuestion" class="text-lg font-semibold mb-4"></p>
+                            <div id="quizOptions" class="space-y-3">
+                                <!-- Options populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Dedicated Jump Button (INSIDE CANVAS FRAME) -->
+                    <button id="jumpButton" class="absolute bottom-4 right-4 z-20 bg-blue-600 hover:bg-blue-500 text-white p-4 rounded-full font-bold shadow-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center w-16 h-16 text-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up"><path d="m18 15-6-6-6 6"/></svg>
+                    </button>
+                </div>
+
+                <!-- Removed the old jump button container -->
+            </div>
+        </section>
+
+        <!-- Analytics Dashboard Section -->
+        <section id="analytics-section" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Introductory Text for Analytics -->
+            <div class="col-span-1 md:col-span-2">
+                <h3 class="text-xl font-bold text-slate-800 border-l-4 border-blue-500 pl-3 mb-2">Bảng Phân Tích Hiệu Suất</h3>
+                <p class="text-slate-600 text-sm">
+                    Phần này hiển thị dữ liệu định lượng được tổng hợp từ các lượt chơi của bạn.
+                </p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Tổng Lượt Chơi</div>
+                    <div id="total-games" class="text-3xl font-bold text-slate-700">0</div>
+                    <div class="text-xs text-slate-500 mt-2">Phiên hiện tại</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Điểm Trung Bình</div>
+                    <div id="avg-score" class="text-3xl font-bold text-blue-600">0.0</div>
+                    <div class="text-xs text-slate-500 mt-2">Hiệu suất tổng thể</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Tỷ Lệ "Vượt 10"</div>
+                    <div id="pass-rate" class="text-3xl font-bold text-green-600">0%</div>
+                    <div class="text-xs text-slate-500 mt-2">Lượt chơi > 10 điểm</div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Xu Hướng</div>
+                    <div id="trend-indicator" class="text-3xl font-bold text-slate-700">-</div>
+                    <div class="text-xs text-slate-500 mt-2">So với 5 lượt trước</div>
+                </div>
+            </div>
+
+            <!-- Chart Container -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div class="mb-4">
+                    <h4 class="font-bold text-slate-700">Lịch Sử Điểm Số</h4>
+                    <p class="text-xs text-slate-500">Biểu diễn trực quan sự biến động phong độ.</p>
+                </div>
+                <!-- Required Chart Container Wrapper -->
+                <div class="chart-container mx-auto">
+                    <canvas id="scoreChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Insights & Mechanics (Qualitative Content) -->
+        <section id="insights-section" class="bg-slate-100 rounded-2xl p-8 border border-slate-200">
+            <h3 class="text-xl font-bold text-slate-800 border-l-4 border-amber-500 pl-3 mb-4">Cơ Chế & Phân Tích Định Tính</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-2">
+                    <h4 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        Khả Năng Đáp Ứng
+                    </h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                    </p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                        Cơ Chế Phần Thưởng
+                    </h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                    </p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        Thư Viện Quiz
+                    </h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-8 mt-auto">
+        <div class="container mx-auto px-4 text-center text-slate-400 text-sm">
+            <p>&copy; 2025 - TaQanThawnA1K64 - </p>
+            <p class="mt-2 text-xs">36</p>
+        </div>
+    </footer>
+
+    <!-- LOGIC SCRIPT -->
+    <script>
+        // Get canvas and context
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+        
+        // --- GAME CONSTANTS (Reference Resolution for Logic) ---
+        const LOGICAL_WIDTH = 400; 
+        const LOGICAL_HEIGHT = 600;
+        
+        // Game state variables
+        let score = 0;
+        let bestScore = 0;
+        let isPlaying = false;
+        let isGameOver = false;
+        let isQuizActive = false;
+        let animationId;
+        
+        // Time tracking variables for frame rate independence (Delta Time)
+        let lastTime = 0;
+        const FPS_INTERVAL = 1000 / 60; 
+
+        // Difficulty Settings (Relative to LOGICAL_RESOLUTION)
+        const BASE_GRAVITY = 0.15; 
+        const BASE_JUMP = 3.0;     
+        const BASE_SPEED = 1.5;    
+        const PIPE_SPAWN_INTERVAL = 3000; 
+        let pipeSpawnTimer = 0;
+
+        // Increased chance for quiz trigger (Very High Frequency)
+        const QUIZ_TRIGGER_CHANCE = 0.005; 
+        let currentQuiz = null;
+
+        // Analytics data storage
+        const sessionData = {
+            scores: [],
+            timestamps: [],
+            totalGames: 0
+        };
+
+        // DOM elements
+        const currentScoreEl = document.getElementById('current-score');
+        const bestScoreEl = document.getElementById('best-score');
+        const overlay = document.getElementById('gameOverlay');
+        const actionBtn = document.getElementById('actionBtn');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlaySubtitle = document.getElementById('overlaySubtitle');
+        const quizModal = document.getElementById('quizModal');
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizSubjectEl = document.getElementById('quizSubject');
+        const jumpButton = document.getElementById('jumpButton'); // New button
+
+        const totalGamesEl = document.getElementById('total-games');
+        const avgScoreEl = document.getElementById('avg-score');
+        const passRateEl = document.getElementById('pass-rate');
+        const trendEl = document.getElementById('trend-indicator');
+
+        // --- RESPONSIVE LOGIC ---
+        function resizeCanvas() {
+            // Set canvas drawing attributes to match the container's rendered size
+            canvas.width = canvasContainer.clientWidth;
+            canvas.height = canvasContainer.clientHeight;
+
+            // Adjust bird's logical position based on the new size. 
+            // We use canvas.width now for drawing reference.
+            bird.x = canvas.width * 0.175; 
+
+            // Redraw static elements if game is paused
+            if (!isPlaying && !isQuizActive) {
+                bg.draw();
+                fg.draw();
+                bird.draw();
+            }
+        }
+        
+        // --- QUIZ DATA (Đã chuyển sang ký hiệu thường) ---
+        const QUIZ_DATA = [
+            // --- TOÁN HỌC (MATHEMATICS) ---
+            { subject: "Toán Học", q: "Tập xác định của hàm số y = căn bậc hai của (x-2) là?", options: ["R", "[2, +vô cực)", "(2, +vô cực)", "(-vô cực, 2]"], correct: 1 },
+            { subject: "Toán Học", q: "Giá trị nhỏ nhất của hàm số y = x mũ 2 - 4x + 5 là?", options: ["1", "5", "0", "-1"], correct: 0 },
+            { subject: "Toán Học", q: "Phương trình x mũ 2 + 1 = 0 có bao nhiêu nghiệm thực?", options: ["Hai nghiệm", "Một nghiệm", "Vô số nghiệm", "Vô nghiệm"], correct: 3 },
+            { subject: "Toán Học", q: "Cho vector a=(3; -2). Độ dài của vector a là?", options: ["5", "căn bậc hai của 5", "căn bậc hai của 13", "13"], correct: 2 },
+            { subject: "Toán Học", q: "Tọa độ đỉnh I của Parabol y = x mũ 2 - 2x + 3 là?", options: ["I(1; 2)", "I(-1; 6)", "I(2; 3)", "I(0; 3)"], correct: 0 },
+            { subject: "Toán Học", q: "Số nghiệm của phương trình |2x - 1| = 3 là?", options: ["0", "1", "2", "3"], correct: 2 },
+            { subject: "Toán Học", q: "Mệnh đề phủ định của 'Mọi số tự nhiên đều là số chẵn' là gì?", options: ["Tồn tại số tự nhiên là số lẻ", "Mọi số tự nhiên đều là số lẻ", "Không có số tự nhiên nào là số chẵn", "Tồn tại số tự nhiên không phải là số chẵn"], correct: 0 },
+            { subject: "Toán Học", q: "Hàm số y = 3x mũ 2 + 1 là hàm số chẵn hay lẻ?", options: ["Hàm số chẵn", "Hàm số lẻ", "Không chẵn không lẻ", "Vừa chẵn vừa lẻ"], correct: 0 },
+
+
+            // --- VẬT LÝ (PHYSICS) ---
+            { subject: "Vật Lý", q: "Trong chuyển động thẳng biến đổi đều, vận tốc tức thời có công thức là:", options: ["v = v0 + a.t", "v = v0", "s = v0.t + 1/2.a.t^2", "v = s/t"], correct: 0 },
+            { subject: "Vật Lý", q: "Định luật I Newton nói về đại lượng nào?", options: ["Lực", "Vận tốc", "Gia tốc", "Quán tính"], correct: 3 },
+            { subject: "Vật Lý", q: "Đơn vị của gia tốc trong hệ SI là gì?", options: ["m/s", "m/s^2", "m", "s"], correct: 1 },
+            { subject: "Vật Lý", q: "Lực hấp dẫn giữa hai vật tỉ lệ nghịch với:", options: ["Khối lượng hai vật", "Tích khối lượng hai vật", "Bình phương khoảng cách giữa hai vật", "Khoảng cách giữa hai vật"], correct: 2 },
+            { subject: "Vật Lý", q: "Khi một vật chịu tác dụng của các lực cân bằng thì vật đó sẽ:", options: ["Tăng tốc", "Giảm tốc", "Chuyển động thẳng đều hoặc đứng yên", "Chỉ đứng yên"], correct: 2 },
+            { subject: "Vật Lý", q: "Công thức tính áp suất là p = F/S. Đơn vị của áp suất trong hệ SI là:", options: ["N (Newton)", "J (Joule)", "Pascal (Pa)", "W (Watt)"], correct: 2 },
+            { subject: "Vật Lý", q: "Đơn vị chuẩn của công suất điện trong hệ SI là gì?", options: ["Joule (J)", "Volt (V)", "Watt (W)", "Ampe (A)"], correct: 2 },
+
+
+            // --- HÓA HỌC (CHEMISTRY) ---
+            { subject: "Hóa Học", q: "Số electron tối đa trong phân lớp p là bao nhiêu?", options: ["2", "6", "10", "14"], correct: 1 },
+            { subject: "Hóa Học", q: "Liên kết trong phân tử H2O là loại liên kết gì?", options: ["Liên kết ion", "Liên kết kim loại", "Liên kết cộng hóa trị phân cực", "Liên kết cộng hóa trị không phân cực"], correct: 2 },
+            { subject: "Hóa Học", q: "pH của dung dịch axit mạnh HCl 0.01M là bao nhiêu?", options: ["1", "2", "7", "14"], correct: 1 },
+            { subject: "Hóa Học", q: "Nguyên tử Na (Z=11) nằm ở chu kì và nhóm nào trong bảng tuần hoàn?", options: ["Chu kì 3, nhóm IA", "Chu kì 2, nhóm IA", "Chu kì 3, nhóm IIA", "Chu kì 4, nhóm IA"], correct: 0 },
+            { subject: "Hóa Học", q: "Trong phản ứng oxi hóa - khử, chất oxi hóa là chất:", options: ["Nhường electron", "Nhận electron", "Tăng số oxi hóa", "Chỉ có quá trình khử"], correct: 1 },
+            { subject: "Hóa Học", q: "Đặc điểm chung của các nguyên tố nhóm VIIA (Halogen) là gì?", options: ["Kim loại mạnh", "Khí hiếm", "Phi kim hoạt động mạnh", "Oxit bazơ"], correct: 2 },
+            { subject: "Hóa Học", q: "Chất nào sau đây là oxit axit?", options: ["Na2O", "CuO", "SO3", "BaO"], correct: 2 },
+
+
+            // --- SINH HỌC (BIOLOGY) ---
+            { subject: "Sinh Học", q: "Thành phần cấu tạo chủ yếu của màng sinh chất là gì?", options: ["Cellulose và Lignin", "Protein và Axit Nucleic", "Phospholipid và Protein", "Glycogen và Xenlulozơ"], correct: 2 },
+            { subject: "Sinh Học", q: "Quá trình quang hợp ở thực vật diễn ra chủ yếu ở bào quan nào?", options: ["Ti thể", "Lục lạp", "Ribôxôm", "Không bào"], correct: 1 },
+            { subject: "Sinh Học", q: "Thành phần cấu tạo cơ bản của NST (Nhiễm sắc thể) là?", options: ["Lipid và Cacbohidrat", "ADN và Protein", "ARN và Lipid", "Axit béo và Glycerol"], correct: 1 },
+            { subject: "Sinh Học", q: "Nước có vai trò gì trong tế bào?", options: ["Chỉ là dung môi hòa tan", "Chỉ là chất phản ứng", "Là dung môi, môi trường và chất phản ứng", "Chỉ vận chuyển chất dinh dưỡng"], correct: 2 },
+            { subject: "Sinh Học", q: "Kì nào của quá trình nguyên phân có các NST xếp thành một hàng trên mặt phẳng xích đạo?", options: ["Kì đầu", "Kì giữa", "Kì sau", "Kì cuối"], correct: 1 },
+            { subject: "Sinh Học", q: "Bào quan nào thực hiện quá trình tổng hợp protein?", options: ["Ti thể", "Lưới nội chất", "Ribôxôm", "Không bào"], correct: 2 },
+            { subject: "Sinh Học", q: "Quá trình trao đổi chất giữa cơ thể với môi trường gọi là gì?", options: ["Hô hấp", "Cảm ứng", "Dinh dưỡng", "Bài tiết"], correct: 0 },
+        ];
+
+
+        // Bird object definition
+        const bird = {
+            x: 0, // Will be set by resizeCanvas()
+            y: LOGICAL_HEIGHT * 0.25, // Start at 25% height of logical resolution
+            w: 25,
+            h: 25,
+            radius: 12,
+            velocity: 0,
+            
+            draw: function() {
+                // To draw correctly, we must use the current canvas dimensions (canvas.width/height)
+                const scaleX = canvas.width / LOGICAL_WIDTH;
+                const scaleY = canvas.height / LOGICAL_HEIGHT;
+                
+                // Bird position is relative to canvas size
+                const currentX = this.x;
+                const currentY = this.y * (canvas.height / LOGICAL_HEIGHT);
+
+                ctx.fillStyle = "#fbbf24";
+                ctx.beginPath();
+                ctx.arc(currentX + this.w/2, currentY + this.h/2, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Simple eye drawing (relative positioning)
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(currentX + this.w/2 + 6, currentY + this.h/2 - 6, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath();
+                ctx.arc(currentX + this.w/2 + 7, currentY + this.h/2 - 6, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Simple wing drawing
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.ellipse(currentX + this.w/2 - 2, currentY + this.h/2 + 3, 6, 4, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            },
+            
+            update: function(scaleFactor) {
+                // Update based on logical resolution factors
+                this.velocity += BASE_GRAVITY * scaleFactor;
+                this.y += this.velocity * scaleFactor;
+                
+                // Collision with floor (fg.h is fixed pixel value, need to convert to logical height)
+                const logicalFgH = fg.h * (LOGICAL_HEIGHT / canvas.height);
+
+                if (this.y * (canvas.height / LOGICAL_HEIGHT) + this.h >= canvas.height - fg.h) {
+                    this.y = (canvas.height - fg.h - this.h) * (LOGICAL_HEIGHT / canvas.height); // Adjust back to logical Y
+                    gameOver();
+                }
+                
+                // Prevent going above the top
+                if (this.y * (canvas.height / LOGICAL_HEIGHT) < 0) {
+                    this.velocity = 0;
+                    this.y = 0;
+                }
+            },
+            
+            jump: function() {
+                this.velocity = -BASE_JUMP;
+            },
+
+            reset: function() {
+                this.y = LOGICAL_HEIGHT * 0.25;
+                this.velocity = 0;
+            }
+        };
+
+        // Foreground/Ground object
+        const fg = {
+            h: 80, // fixed pixel height
+            x: 0,
+            draw: function() {
+                // Draw based on actual canvas dimensions
+                const currentFgY = canvas.height - this.h;
+
+                // Background ground color
+                ctx.fillStyle = "#dedede";
+                ctx.fillRect(0, currentFgY, canvas.width, 10);
+                
+                // Foreground grass/detail
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(0, currentFgY + 10, canvas.width, this.h - 10);
+
+                // Simple road lines (for movement visualization)
+                ctx.fillStyle = "#e2e8f0";
+                for(let i = this.x; i < canvas.width; i += 30) {
+                    ctx.fillRect(i % canvas.width, currentFgY + 10, 15, this.h - 10);
+                }
+            },
+            update: function(scaleFactor) {
+                // Scrolls the ground texture (x scroll is independent of Y scaling)
+                this.x = (this.x + BASE_SPEED * scaleFactor) % 30;
+            }
+        };
+
+        // Background object
+        const bg = {
+            draw: function() {
+                ctx.fillStyle = "#7dd3fc";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Simple cloud shapes (positions scaled)
+                const scaleX = canvas.width / LOGICAL_WIDTH;
+                const scaleY = canvas.height / LOGICAL_HEIGHT;
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+                
+                ctx.beginPath();
+                ctx.arc(100 * scaleX, 350 * scaleY, 30 * scaleX, 0, Math.PI * 2);
+                ctx.arc(140 * scaleX, 360 * scaleY, 40 * scaleX, 0, Math.PI * 2);
+                ctx.arc(180 * scaleX, 350 * scaleY, 30 * scaleX, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(320 * scaleX, 120 * scaleY, 20 * scaleX, 0, Math.PI * 2);
+                ctx.arc(360 * scaleX, 130 * scaleY, 25 * scaleX, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Pipes object
+        const pipes = {
+            position: [],
+            w: 52, // Logical width
+            gap: 160, // Logical gap
+            dx: BASE_SPEED,
+            
+            draw: function() {
+                const scaleY = canvas.height / LOGICAL_HEIGHT;
+                
+                for(let i = 0; i < this.position.length; i++) {
+                    let p = this.position[i];
+                    
+                    // Convert logical Y coordinates to actual pixel coordinates
+                    const topY = p.y * scaleY;
+                    const bottomY = (p.y + this.gap) * scaleY;
+                    const fgHeightActual = fg.h;
+                    
+                    // Main pipe body (green)
+                    ctx.fillStyle = "#22c55e";
+                    ctx.fillRect(p.x, 0, this.w, topY); // Top pipe
+                    ctx.fillRect(p.x, bottomY, this.w, canvas.height - bottomY - fgHeightActual); // Bottom pipe
+                    
+                    // Pipe cap (darker green)
+                    ctx.fillStyle = "#16a34a";
+                    ctx.fillRect(p.x - 2, topY - 20, this.w + 4, 20); // Top cap
+                    ctx.fillRect(p.x - 2, bottomY, this.w + 4, 20); // Bottom cap
+                }
+            },
+            
+            update: function(scaleFactor) {
+                // Pipe spawning logic
+                pipeSpawnTimer += scaleFactor * FPS_INTERVAL;
+                if(pipeSpawnTimer > PIPE_SPAWN_INTERVAL) {
+                    this.position.push({
+                        x: canvas.width,
+                        // Calculate pipe Y position based on logical height, then scaled back to pixels for collision
+                        y: Math.random() * (LOGICAL_HEIGHT - (fg.h * (LOGICAL_HEIGHT / canvas.height)) - 200) + 50, 
+                        passed: false
+                    });
+                    pipeSpawnTimer -= PIPE_SPAWN_INTERVAL;
+                }
+                
+                // Pipe movement and collision
+                for(let i = 0; i < this.position.length; i++) {
+                    let p = this.position[i];
+                    p.x -= this.dx * scaleFactor;
+                    
+                    const scaleY = canvas.height / LOGICAL_HEIGHT;
+                    const birdYActual = bird.y * scaleY;
+                    const topPipeYActual = p.y * scaleY;
+                    const bottomPipeYActual = (p.y + this.gap) * scaleY;
+                    
+                    // Collision check (uses actual pixel coordinates)
+                    if(bird.x + bird.w > p.x && bird.x < p.x + this.w) {
+                        if(birdYActual < topPipeYActual || birdYActual + bird.h > bottomPipeYActual) {
+                            gameOver();
+                        }
+                    }
+                    
+                    // Scoring logic
+                    if(p.x + this.w < bird.x && !p.passed) {
+                        score++;
+                        currentScoreEl.innerText = score;
+                        bestScore = Math.max(score, bestScore);
+                        bestScoreEl.innerText = bestScore;
+                        p.passed = true;
+                    }
+                    
+                    // Remove off-screen pipes
+                    if(p.x + this.w < 0) {
+                        this.position.shift();
+                        i--;
+                    }
+                }
+            },
+
+            reset: function() {
+                this.position = [];
+                pipeSpawnTimer = 0;
+            },
+            
+            clearFirstPipe: function() {
+                // Clear ONLY the first pipe (closest to the bird)
+                if (this.position.length > 0) {
+                    this.position.shift();
+                }
+            }
+        };
+
+        // Quiz display function
+        function showQuiz() {
+            if (isQuizActive) return;
+            
+            isPlaying = false;
+            isQuizActive = true;
+            quizModal.classList.remove('hidden');
+            
+            const quizIndex = Math.floor(Math.random() * QUIZ_DATA.length);
+            currentQuiz = QUIZ_DATA[quizIndex];
+            
+            quizSubjectEl.innerText = `Chủ đề: ${currentQuiz.subject} (Lớp 10)`;
+            quizQuestionEl.innerHTML = currentQuiz.q; 
+            quizOptionsEl.innerHTML = ''; 
+            
+            const optionLabels = ['A', 'B', 'C', 'D']; 
+
+            currentQuiz.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = `${optionLabels[index]}. ${option}`;
+                button.className = 'w-full text-left bg-slate-600 hover:bg-slate-500 text-white p-3 rounded-lg shadow transition-colors font-medium';
+                button.onclick = () => checkAnswer(index);
+                quizOptionsEl.appendChild(button);
+            });
+        }
+
+        // Quiz answer check and game resume logic
+        function checkAnswer(selectedIndex) {
+            quizModal.classList.add('hidden');
+            isQuizActive = false;
+            
+            if (selectedIndex === currentQuiz.correct) {
+                // Actions on Correct Answer
+                score += 5;
+                currentScoreEl.innerText = score;
+                bestScore = Math.max(score, bestScore);
+                bestScoreEl.innerText = bestScore;
+
+                pipes.clearFirstPipe();
+                
+                isPlaying = true;
+                
+                // Fix: Resume movement instantly
+                lastTime = performance.now(); 
+                bird.jump(); 
+            } else {
+                // Incorrect: Game Over
+                gameOver();
+            }
+        }
+        
+        // --- CHART ANALYTICS ---
+        let scoreChartInstance = null;
+
+        function initChart() {
+            const ctxChart = document.getElementById('scoreChart').getContext('2d');
+            scoreChartInstance = new Chart(ctxChart, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Điểm số',
+                        data: [],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: 'rgb(59, 130, 246)'
+                    }, {
+                        label: 'Trung bình',
+                        data: [],
+                        borderColor: 'rgb(245, 158, 11)',
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        borderWidth: 2,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function updateAnalytics() {
+            sessionData.scores.push(score);
+            sessionData.totalGames++;
+            const labels = sessionData.scores.map((_, i) => `Lượt ${i + 1}`);
+            
+            const totalScore = sessionData.scores.reduce((a, b) => a + b, 0);
+            const avg = (totalScore / sessionData.totalGames).toFixed(1);
+            const highScores = sessionData.scores.filter(s => s > 10).length;
+            const rate = ((highScores / sessionData.totalGames) * 100).toFixed(0);
+
+            let trend = "Ổn định";
+            if(sessionData.scores.length >= 2) {
+                const last = sessionData.scores[sessionData.scores.length-1];
+                const prev = sessionData.scores[sessionData.scores.length-2];
+                if (last > prev) trend = "▲ Tăng";
+                else if (last < prev) trend = "▼ Giảm";
+            }
+
+            totalGamesEl.innerText = sessionData.totalGames;
+            avgScoreEl.innerText = avg;
+            passRateEl.innerText = `${rate}%`;
+            trendEl.innerText = trend;
+            trendEl.className = `text-3xl font-bold ${trend.includes('Tăng') ? 'text-green-600' : (trend.includes('Giảm') ? 'text-red-500' : 'text-slate-700')}`;
+
+            scoreChartInstance.data.labels = labels;
+            scoreChartInstance.data.datasets[0].data = sessionData.scores;
+            const avgData = Array(sessionData.totalGames).fill(avg);
+            scoreChartInstance.data.datasets[1].data = avgData;
+            
+            scoreChartInstance.update();
+        }
+
+        // Main game loop
+        function loop(currentTime) {
+            if (!isPlaying && !isQuizActive) return;
+            
+            if (lastTime === 0) lastTime = currentTime;
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            const scaleFactor = deltaTime / FPS_INTERVAL; 
+            
+            if (isPlaying) {
+                // Randomly trigger quiz when game is running
+                if (Math.random() < QUIZ_TRIGGER_CHANCE * scaleFactor && pipes.position.length > 0) {
+                    showQuiz();
+                    requestAnimationFrame(loop);
+                    return; 
+                }
+            
+                // Game logic updates
+                bg.draw();
+                pipes.update(scaleFactor);
+                pipes.draw();
+                fg.update(scaleFactor);
+                fg.draw();
+                
+                bird.update(scaleFactor);
+                bird.draw();
+            } else if (isQuizActive) {
+                // Redraw static frame while quiz is active
+                bg.draw();
+                pipes.draw();
+                fg.draw();
+                bird.draw();
+            }
+            
+            animationId = requestAnimationFrame(loop);
+        }
+
+        // Start game function
+        function startGame() {
+            if (isPlaying || isQuizActive) return;
+            
+            resizeCanvas(); // Ensure canvas is correctly sized at start
+            bird.reset();
+            pipes.reset();
+            score = 0;
+            currentScoreEl.innerText = score;
+            lastTime = performance.now();
+            
+            isPlaying = true;
+            isGameOver = false;
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            
+            loop(lastTime);
+        }
+
+        // Game over function
+        function gameOver() {
+            isPlaying = false;
+            isGameOver = true;
+            isQuizActive = false;
+            cancelAnimationFrame(animationId);
+            
+            overlayTitle.innerText = "Kết Thúc!";
+            overlaySubtitle.innerText = `Điểm số: ${score} | Kỷ lục: ${bestScore}`;
+            actionBtn.innerText = "Chơi Lại";
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            quizModal.classList.add('hidden');
+            
+            updateAnalytics();
+        }
+
+        // Handle user input (click/space/button)
+        function handleJumpInput(e) {
+            // Ignore input when quiz is active OR if the quiz modal itself is clicked (to avoid unwanted jumps after answering)
+            if(isQuizActive) return; 
+
+            // Check if input is not spacebar or not the jump button
+            if (e.type === 'keydown' && e.code !== 'Space') return;
+            if (e.type === 'keydown') e.preventDefault();
+            
+            if (isPlaying) {
+                bird.jump();
+            } else if (isGameOver) {
+                startGame();
+            }
+        }
+
+        // Event listeners
+        window.addEventListener('keydown', handleJumpInput);
+        // Canvas click/touch is still allowed as an alternative input
+        canvas.addEventListener('mousedown', handleJumpInput);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleJumpInput(e); }, {passive: false});
+        
+        // Dedicated jump button listener
+        jumpButton.addEventListener('click', (e) => { 
+            e.stopPropagation(); // Stop event from propagating up to the canvas/body
+            handleJumpInput(e); 
+        });
+        jumpButton.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            handleJumpInput(e); 
+        }, {passive: false});
+
+
+        actionBtn.addEventListener('click', startGame);
+
+        // Initial setup on load
+        window.onload = () => {
+            resizeCanvas();
+            initChart();
+            bg.draw();
+            fg.draw();
+            bird.draw();
+        };
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
